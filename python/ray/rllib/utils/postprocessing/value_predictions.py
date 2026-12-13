@@ -22,39 +22,41 @@ def compute_value_targets(
                                      remains a valid bootstrap, but GAE must
                                      not propagate across the boundary.
 
-    Advantages = targets - vf_predictions.
+    Targets are computed directly as lambda-returns in float64 intermediate
+    arithmetic, then returned as float32. Advantages = targets - vf_predictions.
 
     See https://pseudo-rnd-thoughts.github.io/blog/visualising-gae/ for visualisation.
     """
-    # 1 if the transition t -> t+1 exists (not a terminal at t), else 0.
-    non_terminal = 1.0 - terminateds
-    # 1 if GAE may propagate from t+1 back into t, else 0. Both terminal and
-    # chunk-boundary steps stop the recursion.
-    propagate = non_terminal * (1.0 - truncateds)
+    # Compute the lambda-return directly, rather than storing a float32
+    # advantage and then adding the current value back. The latter can erase
+    # small rewards when the value prediction has a much larger magnitude.
+    # At a continuation step:
+    #   target[t] = r[t] + gamma * ((1-lambda) * V[t+1] + lambda * target[t+1]).
+    # At termination the target is the reward; at truncation it includes
+    # V[t+1] but does not include the next segment's target.
+    targets = np.empty_like(rewards, dtype=np.float32)
+    next_values = np.append(np.asarray(values, dtype=np.float64)[1:], 0.0)
+    continuing = ~(
+        np.asarray(terminateds, dtype=bool) | np.asarray(truncateds, dtype=bool)
+    )
+    bootstrap = np.where(
+        terminateds, 0.0, np.where(continuing, gamma * (1.0 - lambda_), gamma)
+    )
+    base = np.zeros_like(next_values)
+    # Do not multiply an excluded nonfinite value by zero.
+    np.multiply(next_values, bootstrap, out=base, where=bootstrap != 0.0)
+    base += rewards
 
-    # V(s_{t+1}) per timestep. The trailing 0.0 is a dummy: the corresponding
-    # td_residual is masked out downstream by `loss_mask`, and the recursion
-    # carrying it is gated by `propagate`.
-    next_state_values = np.append(values[1:], 0.0)
+    decay = gamma * lambda_
+    running_target = 0.0
+    for t in reversed(range(len(rewards))):
+        if continuing[t] and decay != 0.0:
+            running_target = base[t] + decay * running_target
+        else:
+            running_target = base[t]
+        targets[t] = running_target
 
-    # TD residual: delta_t = r_t + gamma * (1 - terminated_t) * V(s_{t+1}) - V(s_t)
-    # Truncation does NOT zero the bootstrap -- V(s_{t+1}) is a valid
-    # prediction at a truncation boundary.
-    td_residuals = rewards + gamma * non_terminal * next_state_values - values
-
-    # GAE backward recursion. `running_advantage` carries advantage[t+1] into
-    # iteration t and is killed at terminal / truncation boundaries by
-    # `propagate`.
-    advantages = np.zeros_like(rewards, dtype=np.float32)
-    running_advantage = 0.0
-    for t in reversed(range(td_residuals.shape[0])):
-        running_advantage = (
-            td_residuals[t] + gamma * lambda_ * propagate[t] * running_advantage
-        )
-        advantages[t] = running_advantage
-
-    # target_t = advantage_t + V(s_t).
-    return (advantages + values).astype(np.float32)
+    return targets
 
 
 def extract_bootstrapped_values(
