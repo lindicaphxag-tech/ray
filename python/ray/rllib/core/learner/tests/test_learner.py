@@ -203,6 +203,29 @@ class TestLearner(unittest.TestCase):
 
         check(params, expected)
 
+    def test_apply_gradients_preserves_absent_gradients(self):
+        import copy
+
+        config = BaseTestingAlgorithmConfig().training(lr=0.001)
+        learner = config.build_learner(env=self.ENV)
+        params = learner.get_parameters(learner.module[DEFAULT_MODULE_ID])
+        self.assertGreaterEqual(len(params), 2)
+        # Prime the optimizer so replacing None with zero would change momentum.
+        learner.apply_gradients(
+            {learner.get_param_ref(p): torch.ones_like(p) for p in params}
+        )
+        optim = learner.get_optimizer(DEFAULT_MODULE_ID)
+        inactive = params[1]
+        saved_param = inactive.detach().clone()
+        saved_state = copy.deepcopy(optim.state[inactive])
+        grads = learner.compute_gradients({DEFAULT_MODULE_ID: params[0].sum()})
+        self.assertIsNone(grads[learner.get_param_ref(inactive)])
+        learner.apply_gradients(grads)
+        self.assertIsNone(inactive.grad)
+        torch.testing.assert_close(inactive, saved_param, rtol=0, atol=0)
+        for key, value in saved_state.items():
+            torch.testing.assert_close(optim.state[inactive][key], value, rtol=0, atol=0)
+
     def test_add_remove_module(self):
         """Tests the compute/apply_gradients with add/remove modules.
 
