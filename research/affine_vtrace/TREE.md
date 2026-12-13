@@ -1,0 +1,7 @@
+# Work-efficient affine suffix scan
+
+Pair adjacent affine maps, recursively evaluate the compressed maps, then reconstruct each odd-indexed result from the next even-indexed result. Unpaired terminal maps are preserved. For T time steps and B batch columns, arithmetic work and total intermediate sizes are O(TB), dependency depth O(log T), versus O(TB log T) work for suffix doubling. This is a standard parallel scan construction, not an original scan theorem. Floating-point associativity is approximate; zero masks are intended to isolate disconnected finite-coefficient segments, not general nonfinite guarantees.
+
+CPU PyTorch 2.10.0+cpu, one thread. Same 900 batches / 2700 trajectories / 22134 positions as the prior audit, not new independent data. Zero errors for targets and PG advantages at 1e-6 absolute and relative tolerance versus 80-digit oracle. Exhaustive 2046 binary boundary patterns, lengths 1..10, agree with serial recurrence at 1e-12; three nonfinite boundary examples pass. 15 timing shapes, median of last five of seven executions. Tree faster than baseline in 6/15 shapes, slower in 9/15; at T=2048 B=256 tree 71.603 ms vs doubling 115.647 ms vs baseline 34.767 ms. No GPU or native Ray tests. No claim of universal performance or paper novelty.
+
+Run python tree_audit.py. The remote reproduction imports the equivalent reduced arithmetic routines; the local run used expanded audit.py. AI-generated; human review, DCO and full tests required before any upstream PR.
