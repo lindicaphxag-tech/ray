@@ -166,14 +166,15 @@ def compute_global_norm(gradients_list: "ParamList") -> TensorType:
     """Computes the global norm for a gradients dict.
 
     Args:
-        gradients_list: The gradients list containing parameters.
+        gradients_list: Gradient tensors; absent (None) gradients are ignored.
 
     Returns:
-        Returns the global norm of all tensors in `gradients_list`.
+        Returns the global norm of all present tensors, or zero if none are present.
     """
     # Define the norm type to be L2.
     norm_type = 2.0
-    # If we have no grads, return zero.
+    # An all-None list also contains no gradients.
+    gradients_list = [g for g in gradients_list if g is not None]
     if len(gradients_list) == 0:
         return torch.tensor(0.0)
 
