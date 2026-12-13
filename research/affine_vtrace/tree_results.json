@@ -1,0 +1,120 @@
+{
+  "torch": "2.10.0+cpu",
+  "batches": 900,
+  "trajectories": 2700,
+  "values": 22134,
+  "fail": [
+    0,
+    0
+  ],
+  "boundary_patterns": 2046,
+  "nonfinite": 3,
+  "timing": [
+    {
+      "T": 8,
+      "B": 1,
+      "original": 0.14408,
+      "doubling": 0.295188,
+      "tree": 0.368361
+    },
+    {
+      "T": 8,
+      "B": 32,
+      "original": 0.162,
+      "doubling": 0.370216,
+      "tree": 0.377349
+    },
+    {
+      "T": 8,
+      "B": 256,
+      "original": 0.221927,
+      "doubling": 0.510275,
+      "tree": 0.518664
+    },
+    {
+      "T": 32,
+      "B": 1,
+      "original": 0.412623,
+      "doubling": 0.42006,
+      "tree": 0.481745
+    },
+    {
+      "T": 32,
+      "B": 32,
+      "original": 0.539115,
+      "doubling": 0.521604,
+      "tree": 0.599956
+    },
+    {
+      "T": 32,
+      "B": 256,
+      "original": 0.549349,
+      "doubling": 1.276889,
+      "tree": 1.220044
+    },
+    {
+      "T": 128,
+      "B": 1,
+      "original": 1.539444,
+      "doubling": 0.52022,
+      "tree": 0.811656
+    },
+    {
+      "T": 128,
+      "B": 32,
+      "original": 1.530058,
+      "doubling": 0.858797,
+      "tree": 0.831901
+    },
+    {
+      "T": 128,
+      "B": 256,
+      "original": 1.844063,
+      "doubling": 4.522432,
+      "tree": 4.003303
+    },
+    {
+      "T": 512,
+      "B": 1,
+      "original": 5.452321,
+      "doubling": 0.728902,
+      "tree": 0.862776
+    },
+    {
+      "T": 512,
+      "B": 32,
+      "original": 6.19836,
+      "doubling": 2.126439,
+      "tree": 2.499607
+    },
+    {
+      "T": 512,
+      "B": 256,
+      "original": 10.147327,
+      "doubling": 20.529439,
+      "tree": 14.9813
+    },
+    {
+      "T": 2048,
+      "B": 1,
+      "original": 21.094044,
+      "doubling": 1.036397,
+      "tree": 1.001592
+    },
+    {
+      "T": 2048,
+      "B": 32,
+      "original": 23.219387,
+      "doubling": 10.821518,
+      "tree": 7.229504
+    },
+    {
+      "T": 2048,
+      "B": 256,
+      "original": 34.76694,
+      "doubling": 115.646562,
+      "tree": 71.603198
+    }
+  ],
+  "note": "Timing rounded to 6 decimal places in remote copy. Local tree audit uses equivalent imported functions from expanded audit."
+}
