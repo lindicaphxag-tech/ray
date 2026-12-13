@@ -200,6 +200,11 @@ class TorchLearner(Learner):
     def apply_gradients(self, gradients_dict: ParamDict) -> None:
         # Set the gradient of the parameters.
         for pid, grad in gradients_dict.items():
+            # An absent gradient must remain absent: a zero tensor would still
+            # advance momentum and weight decay for an inactive parameter.
+            if grad is None:
+                self._params[pid].grad = None
+                continue
             # If updates should not be skipped turn `nan` and `inf` gradients to zero.
             if (
                 not self.config.torch_skip_nan_gradients
