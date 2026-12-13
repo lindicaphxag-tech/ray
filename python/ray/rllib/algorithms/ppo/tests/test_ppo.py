@@ -258,6 +258,37 @@ class TestPPO(unittest.TestCase):
         self.assertAlmostEqual(scheduled_policy.config["lambda"], 0.91)
         check(scheduled_policy.get_weights(), donor_weights)
 
+        # A trial can mutate only its entropy schedule while keeping the
+        # donor LR. Restore must still synchronize the schedule before the
+        # first post-checkpoint learning step.
+        entropy_scheduled = make_config(
+            lr=donor_lr, clip_param=0.1, lambda_=0.8
+        ).training(
+            entropy_coeff=0.1,
+            entropy_coeff_schedule=[[0, 0.1], [1000, 0.01]],
+        ).build()
+        try:
+            entropy_scheduled.restore(checkpoint)
+            entropy_policy = entropy_scheduled.get_policy()
+            self.assertGreater(entropy_policy.global_timestep, 0)
+            self.assertAlmostEqual(
+                entropy_policy.entropy_coeff,
+                entropy_policy._entropy_coeff_schedule.value(
+                    entropy_policy.global_timestep
+                ),
+            )
+            self.assertAlmostEqual(
+                entropy_policy._optimizers[0].param_groups[0]["lr"],
+                donor_lr,
+            )
+            check(entropy_policy.get_weights(), donor_weights)
+            check(
+                entropy_policy.get_state()["_optimizer_variables"][0]["state"],
+                donor_optimizer_state[0]["state"],
+            )
+        finally:
+            entropy_scheduled.stop()
+
         scheduled.stop()
         target.stop()
         donor.stop()
