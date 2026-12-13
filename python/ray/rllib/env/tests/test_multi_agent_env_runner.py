@@ -312,6 +312,46 @@ class TestMultiAgentEnvRunner(unittest.TestCase):
         )
 
 
+class TestWeightVersionAdmission(unittest.TestCase):
+    def test_stale_equal_new_and_forced_state(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from ray.rllib.core import COMPONENT_RL_MODULE
+        from ray.rllib.utils.metrics import WEIGHTS_SEQ_NO
+
+        runner = SimpleNamespace(_weights_seq_no=8, module=Mock())
+
+        def apply(seq, payload):
+            state = {COMPONENT_RL_MODULE: payload}
+            if seq is not None:
+                state[WEIGHTS_SEQ_NO] = seq
+            MultiAgentEnvRunner.set_state(runner, state)
+
+        apply(7, {"weights": "stale"})
+        apply(8, {"weights": "equal"})
+        self.assertEqual(runner._weights_seq_no, 8)
+        runner.module.set_state.assert_not_called()
+
+        apply(9, {"weights": "new"})
+        self.assertEqual(runner._weights_seq_no, 9)
+        runner.module.set_state.assert_called_once_with({"weights": "new"})
+
+        apply(0, {"weights": "force-zero"})
+        apply(None, {"weights": "force-missing"})
+        self.assertEqual(runner._weights_seq_no, 9)
+        self.assertEqual(runner.module.set_state.call_count, 3)
+        runner.module.set_state.assert_called_with({"weights": "force-missing"})
+
+        runner.module.set_state.side_effect = RuntimeError("failed install")
+        with self.assertRaisesRegex(RuntimeError, "failed install"):
+            apply(10, {"weights": "failed"})
+        self.assertEqual(runner._weights_seq_no, 9)
+
+        MultiAgentEnvRunner.set_state(runner, {WEIGHTS_SEQ_NO: 11})
+        self.assertEqual(runner._weights_seq_no, 9)
+
+
 if __name__ == "__main__":
     import sys
 
