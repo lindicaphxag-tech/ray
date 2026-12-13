@@ -118,6 +118,55 @@ def test_no_cross_episode_leak(ep1_term, ep2_term):
     np.testing.assert_allclose(pair[:2], solo[:2], atol=1e-4)
 
 
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("lambda_", [0.0, 0.5, 1.0])
+def test_terminal_reward_survives_large_value_prediction(dtype, lambda_):
+    """A terminal target is the reward, independent of the critic estimate."""
+    out = compute_value_targets(
+        values=np.array([1e8, 0.0], dtype=dtype),
+        rewards=np.array([1.0, 0.0], dtype=dtype),
+        terminateds=np.array([True, False]),
+        truncateds=np.array([False, False]),
+        gamma=0.99,
+        lambda_=lambda_,
+    )
+    np.testing.assert_array_equal(out, np.array([1.0, 0.0], dtype=np.float32))
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_lambda_one_target_independent_of_intermediate_values(dtype):
+    """Full-return targets telescope away non-bootstrap critic values."""
+    out = compute_value_targets(
+        values=np.array([1e8, -1e8, 1e8, 0.0], dtype=dtype),
+        rewards=np.array([1.0, 2.0, 3.0, 0.0], dtype=dtype),
+        terminateds=np.array([False, False, True, False]),
+        truncateds=np.zeros(4, dtype=bool),
+        gamma=0.5,
+        lambda_=1.0,
+    )
+    np.testing.assert_array_equal(
+        out, np.array([2.75, 3.5, 3.0, 0.0], dtype=np.float32)
+    )
+
+
+@pytest.mark.parametrize("bad_value", [np.nan, np.inf, -np.inf])
+@pytest.mark.parametrize("is_terminated", [True, False])
+def test_value_targets_isolate_nonfinite_later_segment(bad_value, is_terminated):
+    """A disconnected later segment cannot affect earlier real targets."""
+    with np.errstate(invalid="ignore"):
+        out = compute_value_targets(
+            values=np.array([0.25, 0.5, 1.0, bad_value, 0.2], dtype=np.float32),
+            rewards=np.array([0.2, 0.3, 0.0, 1.0, 0.0], dtype=np.float32),
+            terminateds=np.array([False, is_terminated, False, False, True]),
+            truncateds=np.array([False, not is_terminated, False, False, False]),
+            gamma=0.99,
+            lambda_=0.95,
+        )
+    last = 0.3 if is_terminated else 0.3 + 0.99
+    first = 0.2 + 0.99 * (0.05 * 0.5 + 0.95 * last)
+    np.testing.assert_allclose(out[:2], [first, last], rtol=1e-6, atol=1e-6)
+
+
 # 2x2 deterministic FrozenLake used for the end-to-end convergence check below:
 #   row 0: S F   states 0, 1
 #   row 1: H G   states 2, 3
