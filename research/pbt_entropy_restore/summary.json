@@ -1,0 +1,10 @@
+{
+  "torch": "2.10.0+cpu",
+  "cases": 480,
+  "head_coeff_wrong": 144,
+  "head_grad_wrong": 144,
+  "head_weight_wrong": 144,
+  "head_max_grad_error": 0.0181456052889854,
+  "head_max_weight_error": 0.0011031743767938584,
+  "candidate_wrong": 0
+}
