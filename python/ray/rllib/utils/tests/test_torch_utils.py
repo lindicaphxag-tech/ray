@@ -22,6 +22,19 @@ class TestTorchUtils(unittest.TestCase):
     def tearDownClass(cls) -> None:
         ray.shutdown()
 
+    def test_global_norm_without_present_gradients(self):
+        from ray.rllib.utils.torch_utils import compute_global_norm
+
+        for grads in ([], [None], [None, None]):
+            self.assertEqual(compute_global_norm(grads).item(), 0.0)
+        self.assertEqual(
+            compute_global_norm([None, torch.tensor([3.0, 4.0])]).item(), 5.0
+        )
+        grads = {"a": None, "b": None}
+        norm = clip_gradients(grads, grad_clip=1.0, grad_clip_by="global_norm")
+        self.assertEqual(norm.item(), 0.0)
+        self.assertEqual(grads, {"a": None, "b": None})
+
     def test_convert_to_torch_tensor(self):
         # Tests whether convert_to_torch_tensor works as expected
 
