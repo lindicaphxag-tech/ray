@@ -1,4 +1,4 @@
-from ray.rllib.policy.policy import PolicyState
+from ray.rllib.policy.policy import PRESERVE_CURRENT_POLICY_CONFIG, PolicyState
 from ray.rllib.policy.sample_batch import SampleBatch
 from ray.rllib.policy.torch_policy import TorchPolicy
 from ray.rllib.utils.annotations import OldAPIStack
@@ -73,6 +73,14 @@ class EntropyCoeffSchedule:
                     framework=None,
                 )
             self.entropy_coeff = self._entropy_coeff_schedule.value(0)
+
+    def set_state(self, state: PolicyState) -> None:
+        preserve_current_config = state.get(PRESERVE_CURRENT_POLICY_CONFIG, False)
+        super().set_state(state)
+        if preserve_current_config and self._entropy_coeff_schedule is not None:
+            self.entropy_coeff = self._entropy_coeff_schedule.value(
+                self.global_timestep
+            )
 
     def on_global_var_update(self, global_vars):
         super(EntropyCoeffSchedule, self).on_global_var_update(global_vars)
