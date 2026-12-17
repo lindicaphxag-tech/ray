@@ -331,11 +331,21 @@ class TestMultiAgentEnvRunnerWeightVersion(unittest.TestCase):
         def set_state(self, state):
             self.applied_states.append(state)
 
+        def get_state(self, **kwargs):
+            return {"marker": "current"}
+
     def _runner(self, version=8):
-        return SimpleNamespace(
+        runner = SimpleNamespace(
             _weights_seq_no=version,
             module=self.RecordingModule(),
+            num_env_steps_sampled_lifetime=0,
         )
+        runner._check_component = (
+            lambda component, components, not_components:
+                component == COMPONENT_RL_MODULE
+        )
+        runner._get_subcomponents = lambda component, selection: None
+        return runner
 
     def test_rejected_stale_state_does_not_downgrade_version(self):
         runner = self._runner(version=8)
@@ -351,6 +361,23 @@ class TestMultiAgentEnvRunnerWeightVersion(unittest.TestCase):
 
         self.assertEqual(runner._weights_seq_no, 8)
         self.assertEqual(runner.module.applied_states, [])
+
+    def test_exported_state_keeps_version_after_rejecting_stale_state(self):
+        runner = self._runner(version=8)
+
+        MultiAgentEnvRunner.set_state(
+            runner,
+            {
+                COMPONENT_RL_MODULE: {"marker": "stale-v7"},
+                WEIGHTS_SEQ_NO: 7,
+            },
+        )
+        exported_state = MultiAgentEnvRunner.get_state(
+            runner, components=COMPONENT_RL_MODULE
+        )
+
+        self.assertEqual(exported_state[WEIGHTS_SEQ_NO], 8)
+        self.assertEqual(exported_state[COMPONENT_RL_MODULE], {"marker": "current"})
 
     def test_equal_version_is_not_reapplied_or_changed(self):
         runner = self._runner(version=8)
