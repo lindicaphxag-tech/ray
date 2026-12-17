@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 
 import gymnasium as gym
 import numpy as np
@@ -7,10 +8,12 @@ import ray
 from ray.rllib.algorithms.ppo.ppo import PPOConfig
 from ray.rllib.env.multi_agent_env import MultiAgentEnv
 from ray.rllib.env.multi_agent_env_runner import MultiAgentEnvRunner
+from ray.rllib.core import COMPONENT_RL_MODULE
 from ray.rllib.examples.envs.classes.multi_agent import MultiAgentCartPole
 from ray.rllib.utils.metrics import (
     EPISODE_AGENT_RETURN_MEAN,
     EPISODE_MODULE_RETURN_MEAN,
+    WEIGHTS_SEQ_NO,
 )
 from ray.rllib.utils.test_utils import check
 
@@ -318,3 +321,76 @@ if __name__ == "__main__":
     import pytest
 
     sys.exit(pytest.main(["-v", __file__]))
+
+
+class TestMultiAgentEnvRunnerWeightVersion(unittest.TestCase):
+    class RecordingModule:
+        def __init__(self):
+            self.applied_states = []
+
+        def set_state(self, state):
+            self.applied_states.append(state)
+
+    def _runner(self, version=8):
+        return SimpleNamespace(
+            _weights_seq_no=version,
+            module=self.RecordingModule(),
+        )
+
+    def test_rejected_stale_state_does_not_downgrade_version(self):
+        runner = self._runner(version=8)
+        stale_module_state = {"marker": "stale-v7"}
+
+        MultiAgentEnvRunner.set_state(
+            runner,
+            {
+                COMPONENT_RL_MODULE: stale_module_state,
+                WEIGHTS_SEQ_NO: 7,
+            },
+        )
+
+        self.assertEqual(runner._weights_seq_no, 8)
+        self.assertEqual(runner.module.applied_states, [])
+
+    def test_equal_version_is_not_reapplied_or_changed(self):
+        runner = self._runner(version=8)
+        equal_module_state = {"marker": "same-v8"}
+
+        MultiAgentEnvRunner.set_state(
+            runner,
+            {
+                COMPONENT_RL_MODULE: equal_module_state,
+                WEIGHTS_SEQ_NO: 8,
+            },
+        )
+
+        self.assertEqual(runner._weights_seq_no, 8)
+        self.assertEqual(runner.module.applied_states, [])
+
+    def test_newer_state_is_applied_and_advances_version(self):
+        runner = self._runner(version=8)
+        newer_module_state = {"marker": "new-v9"}
+
+        MultiAgentEnvRunner.set_state(
+            runner,
+            {
+                COMPONENT_RL_MODULE: newer_module_state,
+                WEIGHTS_SEQ_NO: 9,
+            },
+        )
+
+        self.assertEqual(runner._weights_seq_no, 9)
+        self.assertEqual(runner.module.applied_states, [newer_module_state])
+
+    def test_unversioned_or_zero_version_still_forces_module_update(self):
+        for version in (None, 0):
+            with self.subTest(version=version):
+                runner = self._runner(version=8)
+                state = {COMPONENT_RL_MODULE: {"marker": "forced"}}
+                if version is not None:
+                    state[WEIGHTS_SEQ_NO] = version
+
+                MultiAgentEnvRunner.set_state(runner, state)
+
+                self.assertEqual(runner._weights_seq_no, 8)
+                self.assertEqual(runner.module.applied_states, [{"marker": "forced"}])
