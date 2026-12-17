@@ -7,8 +7,8 @@ import numpy as np
 import ray
 from ray.rllib.algorithms.ppo.ppo import PPOConfig
 from ray.rllib.env.multi_agent_env import MultiAgentEnv
-from ray.rllib.env.multi_agent_env_runner import MultiAgentEnvRunner
 from ray.rllib.core import COMPONENT_RL_MODULE
+from ray.rllib.env.multi_agent_env_runner import MultiAgentEnvRunner
 from ray.rllib.examples.envs.classes.multi_agent import MultiAgentCartPole
 from ray.rllib.utils.metrics import (
     EPISODE_AGENT_RETURN_MEAN,
@@ -393,4 +393,6 @@ class TestMultiAgentEnvRunnerWeightVersion(unittest.TestCase):
                 MultiAgentEnvRunner.set_state(runner, state)
 
                 self.assertEqual(runner._weights_seq_no, 8)
-                self.assertEqual(runner.module.applied_states, [{"marker": "forced"}])
+                self.assertEqual(
+                    runner.module.applied_states, [{"marker": "forced"}]
+                )
