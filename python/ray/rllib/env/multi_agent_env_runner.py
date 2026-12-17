@@ -776,8 +776,10 @@ class MultiAgentEnvRunner(EnvRunner, Checkpointable):
                     rl_module_state = ray.get(rl_module_state)
                 self.module.set_state(rl_module_state)
 
-            # Update weights_seq_no, if the new one is > 0.
-            if weights_seq_no > 0:
+            # Advance the published version only when the incoming state is
+            # newer. A stale state is rejected above and must not downgrade
+            # the version associated with the parameters currently installed.
+            if weights_seq_no > self._weights_seq_no:
                 self._weights_seq_no = weights_seq_no
 
         # Update lifetime counters.
