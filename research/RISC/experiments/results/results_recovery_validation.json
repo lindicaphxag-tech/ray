@@ -1,0 +1,37 @@
+{
+ "clean": {
+  "full_manifest_detects": false,
+  "reason": "ok",
+  "fallback_step": 4
+ },
+ "corrupt_byte": {
+  "full_manifest_detects": true,
+  "reason": "hash_mismatch:policy",
+  "fallback_step": 3
+ },
+ "truncate": {
+  "full_manifest_detects": true,
+  "reason": "hash_mismatch:optimizer",
+  "fallback_step": 3
+ },
+ "delete_file": {
+  "full_manifest_detects": true,
+  "reason": "missing:normalizer",
+  "fallback_step": 3
+ },
+ "stale_manifest": {
+  "full_manifest_detects": true,
+  "reason": "hash_mismatch:env_state",
+  "fallback_step": 3
+ },
+ "wrong_parent": {
+  "full_manifest_detects": true,
+  "reason": "parent_manifest",
+  "fallback_step": 3
+ },
+ "epoch_not_bumped": {
+  "full_manifest_detects": true,
+  "reason": "hash_mismatch:scheduler",
+  "fallback_step": 3
+ }
+}
