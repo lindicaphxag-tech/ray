@@ -26,3 +26,14 @@ The current ManifestStore is an in-memory single-process reference model. It doe
 ## CI status
 
 The focused GitHub Actions workflow is installed on the fork default branch and this research branch. Check the PR checks for the exact current head before treating the prototype tests as passing.
+
+
+## Concurrency experiment
+
+The in-memory store now serializes compare-and-apply with an `RLock`. Run:
+
+```bash
+python experiments/risc_concurrent_writers.py
+```
+
+The fixed-seed experiment executes 100 repetitions with 32 writers racing from the same parent manifest (3,200 attempts): 100 winners and 3,100 stale-lineage rejections. The retained result is `experiments/results/concurrent_writers.json`. This validates only CPython in-process concurrency; distributed CAS and Ray actor integration remain untested.
