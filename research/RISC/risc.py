@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+from threading import RLock
 from typing import Mapping
 
 @dataclass(frozen=True)
@@ -44,10 +45,16 @@ class ManifestStore:
         initial.validate()
         if initial.parent_manifest_hash is not None: raise ValueError("initial manifest cannot have a parent")
         self._current = initial
+        self._lock = RLock()
     @property
-    def current(self) -> Manifest: return self._current
+    def current(self) -> Manifest:
+        with self._lock:
+            return self._current
     def apply(self, candidate: Manifest) -> str:
         candidate.validate()
+        with self._lock:
+            return self._apply_locked(candidate)
+    def _apply_locked(self, candidate: Manifest) -> str:
         current = self._current
         if candidate.digest == current.digest: return "IDEMPOTENT"
         if candidate.parent_manifest_hash != current.digest: return "STALE_OR_FORKED_LINEAGE"
