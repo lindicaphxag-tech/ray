@@ -2,6 +2,7 @@ import gymnasium as gym
 import numpy as np
 
 from ray.rllib.connectors.env_to_module.mean_std_filter import MeanStdFilter
+from ray.rllib.utils.filter import RunningStat
 
 
 def _make_filter():
@@ -68,6 +69,6 @@ def test_repeated_env_runner_merges_do_not_double_count_old_observations():
     _push(worker_b, 7.0)
     merged_again = aggregator.merge_states([worker_a.get_state(), worker_b.get_state()])
 
-    stats = merged_again[None]["running_stats"][0]
-    assert stats["num_pushes"] == 4
-    np.testing.assert_allclose(stats["mean_array"], [4.0])
+    stats = RunningStat.from_state(merged_again[None]["running_stats"][0])
+    assert stats.num_pushes == 4
+    np.testing.assert_allclose(stats.mean_array, [4.0])
