@@ -166,7 +166,9 @@ class MeanStdFilter(ConnectorV2):
                 filter.shape,
                 [RunningStat.from_state(s) for s in agent_state["running_stats"]],
             )
-            # Do not update the buffer.
+            # The broadcast state already includes every worker's observations.
+            # Clear local deltas so the next merge cannot count them twice.
+            filter.reset_buffer()
 
     @override(ConnectorV2)
     def reset_state(self) -> None:
@@ -203,12 +205,15 @@ class MeanStdFilter(ConnectorV2):
                 )
                 # Override running stats of the filter with the ones stored in
                 # `agent_state`.
+                # Merge only observations accumulated since the last state
+                # synchronization. Keep the full running state separately for
+                # checkpointing and for broadcasting the merged state.
+                delta_stats = agent_state.get(
+                    "running_stats_delta", agent_state["running_stats"]
+                )
                 _filter.buffer = tree.unflatten_as(
                     agent_state["shape"],
-                    [
-                        RunningStat.from_state(stats)
-                        for stats in agent_state["running_stats"]
-                    ],
+                    [RunningStat.from_state(stats) for stats in delta_stats],
                 )
 
                 # Leave the buffers as-is, since they should always only reflect
@@ -249,6 +254,11 @@ class MeanStdFilter(ConnectorV2):
                 "clip_by_value": agent_filter.clip,
                 "running_stats": [
                     s.to_state() for s in tree.flatten(agent_filter.running_stats)
+                ],
+                # Preserve cumulative state for checkpoints and expose the
+                # unsynchronized local delta for cross-EnvRunner aggregation.
+                "running_stats_delta": [
+                    s.to_state() for s in tree.flatten(agent_filter.buffer)
                 ],
             }
         return ret
