@@ -57,4 +57,9 @@ class TestManifest(unittest.TestCase):
         good=Manifest(1,comps,m.digest)
         self.assertEqual(s.apply(good),"APPLIED")
 
+    def test_unchanged_content_cannot_rewrite_parent(self):
+        m=initial(); s=ManifestStore(m)
+        bad=child(m,policy=Component(0,"p0","ps","forged-parent"))
+        self.assertEqual(s.apply(bad),"PARENT_CHANGED_WITHOUT_CONTENT_CHANGE:policy")
+
 if __name__ == "__main__": unittest.main()
