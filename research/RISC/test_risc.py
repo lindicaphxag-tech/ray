@@ -38,6 +38,23 @@ class TestManifest(unittest.TestCase):
     def test_schema_change_requires_topology_epoch(self):
         m=initial(); s=ManifestStore(m)
         bad=child(m,policy=Component(1,"p1","new-schema","p0"))
-        self.assertEqual(s.apply(bad),"SCHEMA_CHANGE_WITHOUT_TOPOLOGY_EPOCH:policy")
+        self.assertEqual(s.apply(bad),"TOPOLOGY_EPOCH_REQUIRED")
+    def test_component_add_requires_topology_epoch(self):
+        m=initial(); s=ManifestStore(m)
+        bad=Manifest(0,{**m.components,"new":Component(0,"x","xs")},m.digest)
+        self.assertEqual(s.apply(bad),"TOPOLOGY_EPOCH_REQUIRED")
+    def test_component_add_with_epoch_starts_fresh(self):
+        m=initial(); s=ManifestStore(m)
+        good=Manifest(1,{**m.components,"new":Component(0,"x","xs")},m.digest)
+        self.assertEqual(s.apply(good),"APPLIED")
+    def test_component_remove_requires_topology_epoch(self):
+        m=initial(); s=ManifestStore(m)
+        bad=Manifest(0,{"policy":m.components["policy"],"optimizer":m.components["optimizer"]},m.digest)
+        self.assertEqual(s.apply(bad),"TOPOLOGY_EPOCH_REQUIRED")
+    def test_component_schema_change_with_topology_epoch_resets(self):
+        m=initial(); s=ManifestStore(m)
+        comps=dict(m.components); comps["policy"]=Component(0,"p-new","new-schema")
+        good=Manifest(1,comps,m.digest)
+        self.assertEqual(s.apply(good),"APPLIED")
 
 if __name__ == "__main__": unittest.main()
