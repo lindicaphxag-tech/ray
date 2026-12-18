@@ -21,5 +21,3 @@ jobs:
       - name: Run standard-library tests
         working-directory: research/RISC
         run: python -m unittest -v
-
-# CI workflow also installed on the fork default branch to enable pull_request validation.
