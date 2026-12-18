@@ -54,15 +54,33 @@ class ManifestStore:
         if candidate.topology_epoch < current.topology_epoch: return "STALE_TOPOLOGY"
         if set(candidate.components) != set(current.components) and candidate.topology_epoch <= current.topology_epoch:
             return "TOPOLOGY_EPOCH_REQUIRED"
+        removed = set(current.components) - set(candidate.components)
+        added = set(candidate.components) - set(current.components)
+        schema_changed = any(
+            name in candidate.components and candidate.components[name].schema_hash != old.schema_hash
+            for name, old in current.components.items()
+        )
+        topology_changed = bool(removed or added or schema_changed)
+        if topology_changed and candidate.topology_epoch <= current.topology_epoch:
+            return "TOPOLOGY_EPOCH_REQUIRED"
+        for name in added:
+            new = candidate.components[name]
+            if new.epoch != 0 or new.parent_hash is not None:
+                return f"NEW_COMPONENT_MUST_START_FRESH:{name}"
         for name, old in current.components.items():
             new = candidate.components.get(name)
             if new is None: continue
-            if new.schema_hash != old.schema_hash and candidate.topology_epoch <= current.topology_epoch:
-                return f"SCHEMA_CHANGE_WITHOUT_TOPOLOGY_EPOCH:{name}"
+            if new.schema_hash != old.schema_hash:
+                if new.epoch != 0 or new.parent_hash is not None:
+                    return f"SCHEMA_CHANGE_MUST_RESET_COMPONENT:{name}"
+                continue
             if new.content_hash == old.content_hash:
-                if new.epoch != old.epoch: return f"EPOCH_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
+                if new.epoch != old.epoch:
+                    return f"EPOCH_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
             else:
-                if new.epoch <= old.epoch: return f"NON_MONOTONIC_COMPONENT_EPOCH:{name}"
-                if new.parent_hash != old.content_hash: return f"BROKEN_COMPONENT_LINEAGE:{name}"
+                if new.epoch <= old.epoch:
+                    return f"NON_MONOTONIC_COMPONENT_EPOCH:{name}"
+                if new.parent_hash != old.content_hash:
+                    return f"BROKEN_COMPONENT_LINEAGE:{name}"
         self._current = candidate
         return "APPLIED"
