@@ -62,4 +62,25 @@ class TestManifest(unittest.TestCase):
         bad=child(m,policy=Component(0,"p0","ps","forged-parent"))
         self.assertEqual(s.apply(bad),"PARENT_CHANGED_WITHOUT_CONTENT_CHANGE:policy")
 
+class TestConcurrentWriters(unittest.TestCase):
+    def test_same_parent_has_single_winner(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        writers = 16
+        root = initial()
+        store = ManifestStore(root)
+        barrier = Barrier(writers)
+        candidates = []
+        for i in range(writers):
+            components = dict(root.components)
+            components["policy"] = Component(1, f"p{i}", "ps", "p0")
+            candidates.append(Manifest(root.topology_epoch, components, root.digest))
+        def submit(candidate):
+            barrier.wait()
+            return store.apply(candidate)
+        with ThreadPoolExecutor(max_workers=writers) as pool:
+            outcomes = list(pool.map(submit, candidates))
+        self.assertEqual(outcomes.count("APPLIED"), 1)
+        self.assertEqual(outcomes.count("STALE_OR_FORKED_LINEAGE"), writers - 1)
+
 if __name__ == "__main__": unittest.main()
