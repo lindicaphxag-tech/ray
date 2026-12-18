@@ -77,6 +77,8 @@ class ManifestStore:
             if new.content_hash == old.content_hash:
                 if new.epoch != old.epoch:
                     return f"EPOCH_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
+                if new.parent_hash != old.parent_hash:
+                    return f"PARENT_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
             else:
                 if new.epoch <= old.epoch:
                     return f"NON_MONOTONIC_COMPONENT_EPOCH:{name}"
