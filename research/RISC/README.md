@@ -21,3 +21,8 @@ Covered invariants:
 ## Important limitations
 
 The current ManifestStore is an in-memory single-process reference model. It does not implement CAS in a distributed KV store, atomic publication across Ray actors, network retry semantics, optimizer tensor hashing, checkpoint serialization, or performance benchmarks. Those are the next integration gates; passing these tests is not evidence that Ray/RLlib itself has been modified or validated.
+
+
+## CI status
+
+The focused GitHub Actions workflow is installed on the fork default branch and this research branch. Check the PR checks for the exact current head before treating the prototype tests as passing.
