@@ -62,6 +62,17 @@ class TestManifest(unittest.TestCase):
         bad=child(m,policy=Component(0,"p0","ps","forged-parent"))
         self.assertEqual(s.apply(bad),"PARENT_CHANGED_WITHOUT_CONTENT_CHANGE:policy")
 
+    def test_negative_component_epoch_rejected(self):
+        m=initial()
+        bad=Manifest(0,{**m.components,"policy":Component(-1,"p1","ps","p0")},m.digest)
+        with self.assertRaisesRegex(ValueError,"negative component epoch"):
+            ManifestStore(m).apply(bad)
+    def test_empty_schema_hash_rejected(self):
+        m=initial()
+        bad=Manifest(0,{**m.components,"policy":Component(1,"p1","","p0")},m.digest)
+        with self.assertRaisesRegex(ValueError,"empty schema_hash"):
+            ManifestStore(m).apply(bad)
+
 class TestConcurrentWriters(unittest.TestCase):
     def test_same_parent_has_single_winner(self):
         from concurrent.futures import ThreadPoolExecutor
