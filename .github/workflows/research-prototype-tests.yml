@@ -21,3 +21,6 @@ jobs:
       - name: Run standard-library tests
         working-directory: research/RISC
         run: python -m unittest -v
+      - name: Run competing-writer experiment
+        working-directory: research/RISC
+        run: python experiments/risc_concurrent_writers.py
