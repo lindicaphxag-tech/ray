@@ -1,0 +1,10 @@
+{
+  "experiment": "concurrent_same_parent_writers",
+  "repetitions": 100,
+  "writers_per_repetition": 32,
+  "total_attempts": 3200,
+  "all_trials_exactly_one_winner": true,
+  "accepted_total": 100,
+  "stale_rejected_total": 3100,
+  "scope": "CPython in-process concurrency only; not distributed CAS or Ray cluster validation"
+}
