@@ -1,0 +1,48 @@
+{
+ "cas": {
+  "nproc": 8,
+  "reps": 12,
+  "attempts": 96,
+  "all_rounds_exactly_one_winner": true,
+  "accepted_total": 12,
+  "stale_total": 84,
+  "errors": 0,
+  "winners_per_round": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ "naive": {
+  "nproc": 8,
+  "reps": 12,
+  "attempts": 96,
+  "all_rounds_exactly_one_winner": false,
+  "accepted_total": 96,
+  "stale_total": 0,
+  "errors": 0,
+  "winners_per_round": [
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8,
+   8
+  ]
+ }
+}
