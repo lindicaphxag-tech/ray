@@ -3,7 +3,7 @@ import hashlib, json, os, shutil, random, tempfile
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from risc import Component, Manifest
+from risc import Component, Manifest, validate_transition
 
 NAMES = ('policy', 'optimizer', 'normalizer', 'scheduler', 'rng', 'env_state')
 
@@ -39,28 +39,34 @@ def load_manifest(d):
 
 
 def verify_chain(root, step):
-    try:
-        d = os.path.join(root, f'step{step:03d}')
+    """Verify every ancestor, full component set and monotonic transition."""
+    if step < 0:
+        return False, 'negative_step'
+    prev = None
+    for current_step in range(step + 1):
+        d = os.path.join(root, f'step{current_step:03d}')
         try:
             m = load_manifest(d)
-        except Exception as e: return False, f'manifest:{e}'
-        if m.topology_epoch != 0: return False, 'topology'
-        for name, c in m.components.items():
-            p = os.path.join(d, name + '.bin')
-            if not os.path.isfile(p): return False, f'missing:{name}'
-            data = open(p, 'rb').read()
-            if sha(data) != c.content_hash: return False, f'hash_mismatch:{name}'
-        if step > 0:
-            pm = load_manifest(os.path.join(root, f'step{step-1:03d}'))
-            if m.parent_manifest_hash != pm.digest: return False, 'parent_manifest'
+            if m.topology_epoch != 0: return False, 'topology'
+            if set(m.components) != set(NAMES): return False, 'component_set'
             for name, c in m.components.items():
-                pc = pm.components.get(name)
-                if pc is None or pc.content_hash != c.parent_hash: return False, f'parent_component:{name}'
-        elif m.parent_manifest_hash is not None:
-            return False, 'unexpected_parent'
-        return True, 'ok'
-    except Exception as e:
-        return False, f'exception:{type(e).__name__}'
+                p = os.path.join(d, name + '.bin')
+                if not os.path.isfile(p): return False, f'missing:{name}'
+                with open(p, 'rb') as f:
+                    if sha(f.read()) != c.content_hash: return False, f'hash_mismatch:{name}'
+            if prev is None:
+                if m.parent_manifest_hash is not None:
+                    return False, 'unexpected_parent'
+                if any(c.epoch != 0 or c.parent_hash is not None for c in m.components.values()):
+                    return False, 'invalid_genesis'
+            else:
+                outcome = validate_transition(prev, m)
+                if outcome != 'APPLIED':
+                    return False, f'transition:{outcome}'
+            prev = m
+        except Exception as e:
+            return False, f'checkpoint:{current_step}:{type(e).__name__}'
+    return True, 'ok'
 
 
 def load_with_fallback(root, latest):
