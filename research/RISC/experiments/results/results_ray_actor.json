@@ -1,0 +1,8 @@
+{
+ "n_concurrent_apply_calls": 16,
+ "applied": 1,
+ "stale": 15,
+ "other": [],
+ "exactly_one_winner": true,
+ "final_equals_winner": true
+}
