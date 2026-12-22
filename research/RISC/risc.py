@@ -5,6 +5,7 @@ import hashlib
 import json
 from threading import RLock
 from typing import Mapping
+from types import MappingProxyType
 
 @dataclass(frozen=True)
 class Component:
@@ -22,6 +23,12 @@ class Manifest:
     topology_epoch: int
     components: Mapping[str, Component]
     parent_manifest_hash: str | None = None
+    def __post_init__(self) -> None:
+        # A frozen dataclass does not freeze the caller-owned mapping.
+        object.__setattr__(self, "components", MappingProxyType(dict(self.components)))
+    def __reduce__(self):
+        # mappingproxy itself is not pickleable; reconstruct a frozen snapshot.
+        return (type(self), (self.topology_epoch, dict(self.components), self.parent_manifest_hash))
     def canonical(self) -> str:
         payload = {"topology_epoch": self.topology_epoch,
                    "parent_manifest_hash": self.parent_manifest_hash,
@@ -56,40 +63,48 @@ class ManifestStore:
             return self._apply_locked(candidate)
     def _apply_locked(self, candidate: Manifest) -> str:
         current = self._current
-        if candidate.digest == current.digest: return "IDEMPOTENT"
-        if candidate.parent_manifest_hash != current.digest: return "STALE_OR_FORKED_LINEAGE"
-        if candidate.topology_epoch < current.topology_epoch: return "STALE_TOPOLOGY"
-        if set(candidate.components) != set(current.components) and candidate.topology_epoch <= current.topology_epoch:
-            return "TOPOLOGY_EPOCH_REQUIRED"
-        removed = set(current.components) - set(candidate.components)
-        added = set(candidate.components) - set(current.components)
-        schema_changed = any(
-            name in candidate.components and candidate.components[name].schema_hash != old.schema_hash
-            for name, old in current.components.items()
-        )
-        topology_changed = bool(removed or added or schema_changed)
-        if topology_changed and candidate.topology_epoch <= current.topology_epoch:
-            return "TOPOLOGY_EPOCH_REQUIRED"
-        for name in added:
-            new = candidate.components[name]
+        result = validate_transition(current, candidate)
+        if result == "APPLIED":
+            self._current = candidate
+        return result
+
+def validate_transition(current: Manifest, candidate: Manifest) -> str:
+    """Validate a transition without mutating either immutable manifest."""
+    current.validate()
+    candidate.validate()
+    if candidate.digest == current.digest: return "IDEMPOTENT"
+    if candidate.parent_manifest_hash != current.digest: return "STALE_OR_FORKED_LINEAGE"
+    if candidate.topology_epoch < current.topology_epoch: return "STALE_TOPOLOGY"
+    if set(candidate.components) != set(current.components) and candidate.topology_epoch <= current.topology_epoch:
+        return "TOPOLOGY_EPOCH_REQUIRED"
+    removed = set(current.components) - set(candidate.components)
+    added = set(candidate.components) - set(current.components)
+    schema_changed = any(
+        name in candidate.components and candidate.components[name].schema_hash != old.schema_hash
+        for name, old in current.components.items()
+    )
+    topology_changed = bool(removed or added or schema_changed)
+    if topology_changed and candidate.topology_epoch <= current.topology_epoch:
+        return "TOPOLOGY_EPOCH_REQUIRED"
+    for name in added:
+        new = candidate.components[name]
+        if new.epoch != 0 or new.parent_hash is not None:
+            return f"NEW_COMPONENT_MUST_START_FRESH:{name}"
+    for name, old in current.components.items():
+        new = candidate.components.get(name)
+        if new is None: continue
+        if new.schema_hash != old.schema_hash:
             if new.epoch != 0 or new.parent_hash is not None:
-                return f"NEW_COMPONENT_MUST_START_FRESH:{name}"
-        for name, old in current.components.items():
-            new = candidate.components.get(name)
-            if new is None: continue
-            if new.schema_hash != old.schema_hash:
-                if new.epoch != 0 or new.parent_hash is not None:
-                    return f"SCHEMA_CHANGE_MUST_RESET_COMPONENT:{name}"
-                continue
-            if new.content_hash == old.content_hash:
-                if new.epoch != old.epoch:
-                    return f"EPOCH_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
-                if new.parent_hash != old.parent_hash:
-                    return f"PARENT_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
-            else:
-                if new.epoch <= old.epoch:
-                    return f"NON_MONOTONIC_COMPONENT_EPOCH:{name}"
-                if new.parent_hash != old.content_hash:
-                    return f"BROKEN_COMPONENT_LINEAGE:{name}"
-        self._current = candidate
-        return "APPLIED"
+                return f"SCHEMA_CHANGE_MUST_RESET_COMPONENT:{name}"
+            continue
+        if new.content_hash == old.content_hash:
+            if new.epoch != old.epoch:
+                return f"EPOCH_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
+            if new.parent_hash != old.parent_hash:
+                return f"PARENT_CHANGED_WITHOUT_CONTENT_CHANGE:{name}"
+        else:
+            if new.epoch <= old.epoch:
+                return f"NON_MONOTONIC_COMPONENT_EPOCH:{name}"
+            if new.parent_hash != old.content_hash:
+                return f"BROKEN_COMPONENT_LINEAGE:{name}"
+    return "APPLIED"
