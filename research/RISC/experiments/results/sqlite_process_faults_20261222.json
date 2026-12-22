@@ -1,0 +1,471 @@
+{
+  "scope": "single-host OS processes and SQLite WAL; not multi-node consensus",
+  "rounds": 24,
+  "writers": 8,
+  "attempts": 192,
+  "applied": 24,
+  "stale": 168,
+  "all_races_safe": true,
+  "crash_trials": 12,
+  "all_crash_safe": true,
+  "race_details": [
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "applied": 1,
+      "stale": 7,
+      "errors": [],
+      "winner_persisted": true,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "crash_details": [
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    },
+    {
+      "rollback": true,
+      "subsequent_apply": "APPLIED",
+      "verified": true,
+      "killed_exitcode": -9
+    }
+  ]
+}
